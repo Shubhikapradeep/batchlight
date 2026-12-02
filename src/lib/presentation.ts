@@ -194,7 +194,9 @@ function freshnessReasons(f: DataFreshness): string[] {
     const exp = formatPeriod(f.expected_period);
     const newest = formatPeriod(f.newest_period);
     out.push(
-      exp && newest
+      f.newest_period && f.expected_period && f.newest_period >= f.expected_period
+        ? "Some months of official records are missing, so an absent alert cannot be relied on."
+        : exp && newest
         ? `Records for ${exp} were due but the newest indexed records are for ${newest}.`
         : "Newer official records were due but have not been indexed.",
     );

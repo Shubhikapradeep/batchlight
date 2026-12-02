@@ -1,4 +1,5 @@
 """Reads alert PDFs that you downloaded into backend/data/ into records. Local use only."""
+import calendar
 import hashlib
 import json
 from dataclasses import dataclass
@@ -91,6 +92,48 @@ def spurious_rows(pages):
     return rows
 
 
+def web_rows(raw: bytes, kind: str, period: str):
+    """One month of the table behind CDSCO's NSQ Alerts page, saved as JSON."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", "replace")
+    table = json.loads(text, strict=False)
+    rows = table["aaData"]
+    if len(rows) != int(table["iTotalRecords"]):
+        raise ValueError("saved table is incomplete")
+    month = f"{calendar.month_abbr[int(period[5:])]}-{period[:4]}".upper()
+    out = []
+    for n, r in enumerate(rows, 1):
+        if _clean(r.get("dt_reporting_month_year")).upper() != month:
+            raise ValueError(f"row {n} is not from {month}")
+        name = _clean(r.get("product_name_from_dtl" if kind == "spurious" else "str_product_name"))
+        brand = _clean(r.get("str_brand_name"))
+        if brand.upper() not in ("", "NA", "N/A", "NIL"):
+            name = f"{name} ({brand})".strip()
+        action, result = "nsq", _clean(r.get("str_nsq_result"))
+        if kind == "spurious":
+            remarks = _clean(r.get("str_nsq_remarks"))
+            action = "purported_spurious" if "purported" in remarks.lower() else "spurious"
+            result = " Remarks: ".join(filter(None, (result, remarks)))
+        out.append((n, name, _clean(r.get("str_batch_no")), _clean(r.get("dt_expiry_date")),
+                    _clean(r.get("str_manufactured_by")), result, action,
+                    _clean(r.get("str_reporting_source"))))
+    return out
+
+
+def pdf_rows(path: Path, kind: str):
+    with pdfplumber.open(path) as pdf:
+        pages = [(n, p.extract_tables()) for n, p in enumerate(pdf.pages, 1)]
+    if kind == "nsq":
+        return [(serial, c[1], c[2], c[4], c[5], c[6], "nsq", "", page) for page, serial, c in rows_from_tables(pages)]
+    out = []
+    for page, serial, c in spurious_rows(pages):
+        action = "purported_spurious" if "purported" in c[9].lower() else "spurious"
+        out.append((serial, c[1], c[2], c[4], c[5], f"{c[6]}. Remarks: {c[9]}", action, "", page))
+    return out
+
+
 def load(data_dir: Path):
     """data_dir/manifest.json lists the PDFs; data_dir/reviewed.json lists rows a person has checked."""
     manifest_path = data_dir / "manifest.json"
@@ -106,18 +149,16 @@ def load(data_dir: Path):
         kind = doc.get("kind", "nsq")
         if kind not in ("nsq", "spurious"):
             raise ValueError(f"unknown list kind: {kind}")
-        with pdfplumber.open(path) as pdf:
-            pages = [(n, p.extract_tables()) for n, p in enumerate(pdf.pages, 1)]
-        rows = spurious_rows(pages) if kind == "spurious" else rows_from_tables(pages)
+        if doc.get("format") == "cdsco_web":
+            rows = [(*row, None) for row in web_rows(path.read_bytes(), kind, doc["period"])]
+        else:
+            rows = pdf_rows(path, kind)
         checked = set(reviewed.get(digest, []))
-        for page, serial, c in rows:
-            source = dict(authority="CDSCO", document_title=doc["title"], url=doc.get("url"), page=page,
+        for serial, product, batch, expiry, maker, result, action, reporter, page in rows:
+            title = f"{doc['title']} ({reporter})" if reporter else doc["title"]
+            source = dict(authority="CDSCO", document_title=title, url=doc.get("url"), page=page,
                           record_key=f"{kind}:sn:{serial}", alert_period=doc["period"],
                           published_on=doc.get("published_on"), sha256=digest)
-            action, result = "nsq", c[6]
-            if kind == "spurious":
-                action = "purported_spurious" if "purported" in c[9].lower() else "spurious"
-                result = f"{c[6]}. Remarks: {c[9]}"
-            records.append(Record(len(records) + 1, serial, c[1], c[2], c[4], c[5], result, page, source,
+            records.append(Record(len(records) + 1, serial, product, batch, expiry, maker, result, page, source,
                                   serial in checked, action))
     return records, manifest

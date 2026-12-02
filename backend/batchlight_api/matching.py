@@ -18,7 +18,7 @@ def squash(batch):
 
 def batch_level(query, record):
     q, r = squash(query), squash(record)
-    if not q or not r:
+    if not q or not r or {q, r} & {"NA", "NIL", "NOTMENTIONED"}:
         return None
     if query.strip().upper() == record.strip().upper():
         return "exact"
@@ -54,22 +54,59 @@ def months_back(day, n):
     return date(index // 12, index % 12 + 1, 1)
 
 
+KIND_NAMES = {"nsq": "failed-quality", "spurious": "spurious-drug"}
+
+
+def month_name(period):
+    return date(int(period[:4]), int(period[5:]), 1).strftime("%B %Y")
+
+
+def missing_months(periods):
+    """Months with no loaded list between the oldest and newest loaded one."""
+    have = set(periods)
+    day, last, out = date.fromisoformat(min(have) + "-01"), max(have), []
+    while month(day) < last:
+        if month(day) not in have:
+            out.append(month(day))
+        day = months_back(day, -1)
+    return out
+
+
+def periods_by_kind(manifest):
+    out = {}
+    for d in manifest:
+        out.setdefault(d.get("kind", "nsq"), set()).add(d["period"])
+    return out
+
+
+def coverage_notes(manifest):
+    """Plain statements of which months were and were not checked."""
+    notes = []
+    for kind, periods in sorted(periods_by_kind(manifest).items()):
+        notes.append(f"Checked {KIND_NAMES.get(kind, kind)} lists from {month_name(min(periods))} "
+                     f"to {month_name(max(periods))}. Older alerts were not checked.")
+        gaps = missing_months(periods)
+        if gaps:
+            notes.append(f"No {KIND_NAMES.get(kind, kind)} list is loaded for "
+                         f"{', '.join(month_name(p) for p in gaps)}.")
+    return notes
+
+
 def freshness(manifest, today=None):
     now = datetime.now(IST)
     today = today or now.date()
     # Assumption: a month's alert should be available by the 20th of the following month.
     expected = month(months_back(today, 1 if today.day >= 20 else 2))
     periods = sorted({d["period"] for d in manifest})
-    latest = {}
-    for d in manifest:
-        kind = d.get("kind", "nsq")
-        latest[kind] = max(latest.get(kind, d["period"]), d["period"])
+    by_kind = periods_by_kind(manifest)
+    latest = {kind: max(p) for kind, p in by_kind.items()}
+    gaps = any(missing_months(p) for p in by_kind.values())
     # Only as fresh as the older of the two kinds of list.
     newest = min(latest.values()) if latest else None
     checked = max((d["retrieved_at"] for d in manifest), default=None)
     if newest is None:
         state = "check_failed"
-    elif newest < expected or set(latest) != {"nsq", "spurious"}:
+    elif newest < expected or gaps or set(latest) != {"nsq", "spurious"}:
         state = "overdue"
     else:
         state = "current"
@@ -104,6 +141,9 @@ def verify(request, records, manifest, today=None):
             record_review="verified" if rec.reviewed else "unreviewed", action=rec.action, action_text=rec.result,
             batch_as_published=rec.batch, product_as_published=rec.product,
             manufacturer_as_published=rec.manufacturer, source=rec.source))
+    # Suspected fakes first, then the closest batch, then the newest alert.
+    matches.sort(key=lambda m: m["source"]["alert_period"] or "", reverse=True)
+    matches.sort(key=lambda m: (m["action"] == "nsq", m["comparison"]["batch"]["level"] == "candidate"))
     kinds = {m["assessment"] for m in matches}
     reasons = []
     if "confirmed" in kinds:
@@ -124,4 +164,4 @@ def verify(request, records, manifest, today=None):
     else:
         status = "no_match_found_in_available_records"
     return dict(request_id=str(uuid.uuid4()), status=status, reason_codes=reasons, statement=LIMITS,
-                matches=matches, discarded_candidates=discarded, ambiguities=[], data_freshness=fresh, limits=LIMITS)
+                matches=matches, discarded_candidates=discarded, ambiguities=coverage_notes(manifest), data_freshness=fresh, limits=LIMITS)

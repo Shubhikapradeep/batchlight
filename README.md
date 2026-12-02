@@ -32,7 +32,9 @@ Backend tests: `cd backend && .venv/bin/python -m pytest`
 
 Each manifest entry also takes `kind`: `nsq` (central lab quality failures) or `spurious` (suspected fakes). Both kinds must be current before a batch can be reported as having no matching alert.
 
-Limits: state-laboratory lists, bans and recalls are not read yet, and if the newest loaded alert is old, a batch with no match is reported as records unavailable.
+Months saved from the table on CDSCO's NSQ Alerts page can be listed too, with `"format": "cdsco_web"` (central and state laboratory rows). A missing month between the oldest and newest list blocks a "no matching alert" result.
+
+Limits: bans and recalls are not read yet, and if the newest loaded alert is old, a batch with no match is reported as records unavailable.
 
 ## Run locally
 
