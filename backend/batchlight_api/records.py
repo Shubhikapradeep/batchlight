@@ -21,6 +21,7 @@ class Record:
     page: int
     source: dict
     reviewed: bool = False
+    action: str = "nsq"
 
 
 def _clean(cell):
@@ -56,6 +57,40 @@ def rows_from_tables(pages):
     return rows
 
 
+SPURIOUS_COLUMNS = 10  # serial, name, batch, made, expiry, manufacturer, reason, drawn by, firm reply, remarks
+
+
+def spurious_rows(pages):
+    """The spurious list splits names over extra columns and rows; fold them back into ten columns."""
+    rows, groups = [], None
+    for page, tables in pages:
+        for table in tables:
+            if table and _squash(table[0][0]) == "sno":
+                starts = [i for i, c in enumerate(table[0]) if _clean(c)]
+                if len(starts) != SPURIOUS_COLUMNS or not _squash(table[0][starts[2]]).startswith("batch"):
+                    raise ValueError("spurious list header not recognised; refusing to guess the columns")
+                groups = list(zip(starts, starts[1:] + [len(table[0])]))
+                width, body = len(table[0]), table[1:]
+            elif table and groups and len(table[0]) == SPURIOUS_COLUMNS:
+                width, body = SPURIOUS_COLUMNS, table
+            else:
+                continue
+            layout = groups if width != SPURIOUS_COLUMNS else [(i, i + 1) for i in range(SPURIOUS_COLUMNS)]
+            for row in body:
+                cells = [" ".join(filter(None, (_clean(c) for c in row[a:b]))) for a, b in layout]
+                serial = cells[0].rstrip(".")
+                if serial.isdigit():
+                    rows.append((page, int(serial), cells))
+                elif not serial and rows and any(cells):
+                    p, n, last = rows[-1]
+                    rows[-1] = (p, n, [f"{x} {y}".strip() for x, y in zip(last, cells)])
+    if not rows or [r[1] for r in rows] != list(range(1, len(rows) + 1)):
+        raise ValueError("serial numbers are missing or not continuous")
+    if any(not r[2][1] or not r[2][2] for r in rows):
+        raise ValueError("a row has no product name or batch number")
+    return rows
+
+
 def load(data_dir: Path):
     """data_dir/manifest.json lists the PDFs; data_dir/reviewed.json lists rows a person has checked."""
     manifest_path = data_dir / "manifest.json"
@@ -68,12 +103,21 @@ def load(data_dir: Path):
     for doc in manifest:
         path = data_dir / doc["file"]
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        kind = doc.get("kind", "nsq")
+        if kind not in ("nsq", "spurious"):
+            raise ValueError(f"unknown list kind: {kind}")
         with pdfplumber.open(path) as pdf:
-            rows = rows_from_tables([(n, p.extract_tables()) for n, p in enumerate(pdf.pages, 1)])
+            pages = [(n, p.extract_tables()) for n, p in enumerate(pdf.pages, 1)]
+        rows = spurious_rows(pages) if kind == "spurious" else rows_from_tables(pages)
         checked = set(reviewed.get(digest, []))
         for page, serial, c in rows:
             source = dict(authority="CDSCO", document_title=doc["title"], url=doc.get("url"), page=page,
-                          record_key=f"sn:{serial}", alert_period=doc["period"],
+                          record_key=f"{kind}:sn:{serial}", alert_period=doc["period"],
                           published_on=doc.get("published_on"), sha256=digest)
-            records.append(Record(len(records) + 1, serial, c[1], c[2], c[4], c[5], c[6], page, source, serial in checked))
+            action, result = "nsq", c[6]
+            if kind == "spurious":
+                action = "purported_spurious" if "purported" in c[9].lower() else "spurious"
+                result = f"{c[6]}. Remarks: {c[9]}"
+            records.append(Record(len(records) + 1, serial, c[1], c[2], c[4], c[5], result, page, source,
+                                  serial in checked, action))
     return records, manifest

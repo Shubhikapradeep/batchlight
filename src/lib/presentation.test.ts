@@ -70,3 +70,14 @@ describe("toResultView", () => {
     expect(toResultView(SYNTHETIC_RESPONSES.inconclusive, { synthetic: true }).synthetic).toBe(true);
   });
 });
+
+describe("suspected fake alerts", () => {
+  const base = SYNTHETIC_RESPONSES.possible_alert_match;
+  const view = toResultView({ ...base, matches: [{ ...base.matches[0]!, action: "purported_spurious" }] });
+
+  it("says suspected fake without calling it confirmed", () => {
+    expect(view.label).toBe("Possible suspected-fake alert, not confirmed");
+    expect(view.guidance.join(" ")).toContain("show it to your pharmacist or doctor");
+    for (const s of view.guidance.flatMap(sentences).filter((x) => RISKY.test(x))) expect(s).toMatch(/\b(not|no|never)\b/i);
+  });
+});

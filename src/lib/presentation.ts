@@ -258,12 +258,27 @@ export function toResultView(
       break;
   }
 
+  const shown = r.matches.find((m) => m.assessment === "confirmed") ?? r.matches.find((m) => m.assessment === "possible");
+  const suspectedFake = shown?.action === "spurious" || shown?.action === "purported_spurious";
+  if (suspectedFake) {
+    guidance = [
+      "An official list reports a suspected fake carrying this batch number.",
+      ...guidance,
+      "Keep the pack and show it to your pharmacist or doctor before using it again. If you feel seriously unwell, seek urgent care.",
+    ];
+  }
+  const label = !suspectedFake
+    ? copy.label
+    : r.status === "confirmed_alert_match"
+      ? "Reported as a suspected fake"
+      : "Possible suspected-fake alert, not confirmed";
+
   return {
     status: r.status,
-    tone: copy.tone,
+    tone: suspectedFake ? "alert" : copy.tone,
     beamState: copy.beamState,
     eyebrow: copy.eyebrow,
-    label: copy.label,
+    label,
     facts: [...facts, ...freshnessFacts(r.data_freshness)],
     reasons: [...reasons, ...freshnessReasons(r.data_freshness)],
     guidance,

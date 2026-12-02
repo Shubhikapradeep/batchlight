@@ -4,11 +4,11 @@ from datetime import date
 import pytest
 
 from batchlight_api.matching import batch_level, verify
-from batchlight_api.records import Record, rows_from_tables
+from batchlight_api.records import Record, rows_from_tables, spurious_rows
 
 SOURCE = dict(authority="Synthetic", document_title="Synthetic", url=None, page=1, record_key="sn:1",
               alert_period="2026-10", published_on=None, sha256="0" * 64)
-MANIFEST = [dict(period="2026-10", retrieved_at="2026-12-01T10:00:00+05:30")]
+MANIFEST = [dict(kind=k, period="2026-10", retrieved_at="2026-12-01T10:00:00+05:30") for k in ("nsq", "spurious")]
 TODAY = date(2026, 12, 3)
 
 
@@ -49,7 +49,8 @@ def test_different_product_or_maker_is_inconclusive():
 
 def test_no_match_only_when_current():
     assert ask(batch="ZZZ-1234")["status"] == "no_match_found_in_available_records"
-    old = [dict(MANIFEST[0], period="2025-06")]
+    old = [dict(d, period="2025-06") for d in MANIFEST]
+    assert ask(batch="ZZZ-1234", manifest=MANIFEST[:1])["status"] == "data_unavailable"
     assert ask(batch="ZZZ-1234", manifest=old)["status"] == "data_unavailable"
     assert ask(batch="ZZZ-1234", records=[], manifest=[])["status"] == "data_unavailable"
 
@@ -65,3 +66,20 @@ def test_missing_rows_are_refused():
         rows_from_tables([(1, [[HEADER, row(1), row(3)]])])
     with pytest.raises(ValueError):
         rows_from_tables([(1, [[row(1)]])])
+
+
+def test_spurious_rows_fold_split_names():
+    head = ["S.No.", "Name of Drugs", "", "Batch No.", "Date of Manufacture", "Date of Expiry", "Manufactured By",
+            "Reason", "Drawn By", "Reply", "Remarks"]
+    first = ["1.", "", "", "SYN1", "m", "e", "Under Investigation", "why", "who", "reply", "purported"]
+    more = ["", "Madeup", "Syrup", "", "", "", "", "", "", "", ""]
+    second = ["2.", "Other", "SYN2", "m", "e", "Under Investigation", "why", "who", "reply", "purported"]
+    rows = spurious_rows([(1, [[head, first, more]]), (2, [[second]])])
+    assert [(r[1], r[2][1], r[2][2]) for r in rows] == [(1, "Madeup Syrup", "SYN1"), (2, "Other", "SYN2")]
+
+
+def test_unknown_maker_does_not_conflict():
+    rec = Record(1, 1, "Example Paracetamol", "SYN-24A-001", "", "Under Investigation", "x", 1, SOURCE, True,
+                 "purported_spurious")
+    r = ask(maker="Any Company", records=[rec])
+    assert r["status"] == "confirmed_alert_match" and r["matches"][0]["action"] == "purported_spurious"

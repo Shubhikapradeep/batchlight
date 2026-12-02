@@ -30,7 +30,9 @@ Every record in the preview is synthetic.
 
 Backend tests: `cd backend && .venv/bin/python -m pytest`
 
-Limits: state-laboratory and spurious-drug lists are not read yet, and if the newest loaded alert is old, a batch with no match is reported as records unavailable.
+Each manifest entry also takes `kind`: `nsq` (central lab quality failures) or `spurious` (suspected fakes). Both kinds must be current before a batch can be reported as having no matching alert.
+
+Limits: state-laboratory lists, bans and recalls are not read yet, and if the newest loaded alert is old, a batch with no match is reported as records unavailable.
 
 ## Run locally
 

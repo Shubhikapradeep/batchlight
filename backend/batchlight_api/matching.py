@@ -37,7 +37,7 @@ def words(text):
 def compare_text(query, record):
     if not query or not query.strip():
         return "missing_query"
-    if not record:
+    if not record or record.strip().lower() == "under investigation":
         return "missing_record"
     q, r = words(query), words(record)
     if not q or not r:
@@ -59,12 +59,17 @@ def freshness(manifest, today=None):
     today = today or now.date()
     # Assumption: a month's alert should be available by the 20th of the following month.
     expected = month(months_back(today, 1 if today.day >= 20 else 2))
-    periods = sorted(d["period"] for d in manifest)
-    newest = periods[-1] if periods else None
+    periods = sorted({d["period"] for d in manifest})
+    latest = {}
+    for d in manifest:
+        kind = d.get("kind", "nsq")
+        latest[kind] = max(latest.get(kind, d["period"]), d["period"])
+    # Only as fresh as the older of the two kinds of list.
+    newest = min(latest.values()) if latest else None
     checked = max((d["retrieved_at"] for d in manifest), default=None)
     if newest is None:
         state = "check_failed"
-    elif newest < expected:
+    elif newest < expected or set(latest) != {"nsq", "spurious"}:
         state = "overdue"
     else:
         state = "current"
@@ -96,7 +101,7 @@ def verify(request, records, manifest, today=None):
             alert_id=rec.alert_id, assessment=assessment,
             comparison=dict(batch=dict(outcome="agree", level=level, query=request["batch"], record=rec.batch),
                             product=dict(outcome=product), manufacturer=dict(outcome=maker)),
-            record_review="verified" if rec.reviewed else "unreviewed", action="nsq", action_text=rec.result,
+            record_review="verified" if rec.reviewed else "unreviewed", action=rec.action, action_text=rec.result,
             batch_as_published=rec.batch, product_as_published=rec.product,
             manufacturer_as_published=rec.manufacturer, source=rec.source))
     kinds = {m["assessment"] for m in matches}
