@@ -1,0 +1,293 @@
+/* Batchlight beam: a torch examines printed pack details; the record card
+   emerges from the light. The stage is a fixed dark room in both themes.
+   Scene geometry, colours and timing match the approved preview. */
+
+.root {
+  --bl-stage: #0d1830;
+  --bl-stage-glow: #1a2c4e;
+  --bl-light: #7fe6f2;
+  --bl-light-core: #eafdff;
+  --bl-stage-shadow: var(--shadow, rgba(19, 33, 58, 0.42));
+  --bl-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* ---------- layout ---------- */
+
+.stageWrap {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  max-width: 100%;
+  background:
+    radial-gradient(90% 80% at 22% 64%, var(--bl-stage-glow) 0%, transparent 70%),
+    var(--bl-stage);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 28px 50px -34px var(--bl-stage-shadow);
+}
+
+/* The card slot: overlaps the stage's lower edge on narrow screens and
+   sits beside it, overlapping the beam's far end, on wide screens. */
+.stageWrap > :not(.stage) {
+  position: relative;
+  z-index: 1;
+  margin: -32px 12px 0;
+}
+
+/* Empty card slot: shows where the record will emerge (wide screens only). */
+.slot {
+  display: none;
+}
+
+@media (min-width: 820px) {
+  .stageWrap {
+    grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+    align-items: center;
+  }
+  .stageWrap > :not(.stage) {
+    margin: 0 0 0 -56px;
+  }
+  .stageWrap > .slot {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 0 28px;
+    padding: 18px 20px;
+    border: 1px dashed var(--line-strong, #cfc9bd);
+    border-radius: 14px;
+    animation: blFade 0.8s 1s var(--bl-ease) both;
+  }
+}
+
+.slotEyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-2, #4b5872);
+}
+.slotText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2, #4b5872);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.caption {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: #9fb0cc;
+  animation: blFade 0.8s 0.9s var(--bl-ease) both;
+}
+
+.ui {
+  min-width: 0;
+  animation: blRise 0.6s 0.45s var(--bl-ease) both;
+}
+
+/* Phones: the form comes first and the scene is cropped tighter around the
+   torch and pack instead of being shrunk whole. */
+@media (max-width: 639px) {
+  .root {
+    gap: 20px;
+  }
+  .ui {
+    order: -1;
+  }
+  .stage {
+    aspect-ratio: 3 / 2;
+    border-radius: 16px;
+  }
+  .caption {
+    display: none;
+  }
+  .stageWrap > :not(.stage) {
+    margin: -24px 8px 0;
+  }
+}
+
+/* ---------- illustrated pack ---------- */
+
+.dim .carton { fill: #162540; stroke: #22365a; stroke-width: 1.25; }
+.dim .band { fill: #1b2d4d; }
+.dim .rx { fill: #2f456c; }
+.dim .bandBar { fill: #263b60; }
+.dim .ink { fill: #293d61; }
+.dim .inkSoft { fill: #22365a; }
+.dim .hair { fill: #1f3257; }
+.dim .window { fill: #1a2b4a; stroke: #24395e; }
+.dim .pocket { fill: #1d2f50; stroke: #2a4066; }
+.dim .panel { fill: none; stroke: #2a4066; stroke-dasharray: 3 3; }
+.dim .label { fill: #33496f; }
+.dim .code { fill: #3a527c; }
+
+.lit .carton { fill: #f4f2ec; stroke: #d8d3c7; stroke-width: 1.25; }
+.lit .band { fill: #dde8f0; }
+.lit .rx { fill: #13213a; }
+.lit .bandBar { fill: #8d9bb1; }
+.lit .ink { fill: #13213a; }
+.lit .inkSoft { fill: #5a6780; }
+.lit .hair { fill: #aab3c2; }
+.lit .window { fill: #e6eef4; stroke: #c4d0db; }
+.lit .pocket { fill: #ffffff; stroke: #b9c5d1; }
+.lit .panel { fill: none; stroke: #8f9bb0; stroke-dasharray: 3 3; }
+.lit .label { fill: #5a6780; }
+.lit .code { fill: #0c1830; font-weight: 600; }
+
+.rx { font: italic 700 20px var(--font-sans, ui-sans-serif, system-ui, sans-serif); }
+.label { font: 500 11px var(--font-mono, ui-monospace, monospace); letter-spacing: 0.02em; }
+.code { font: 500 12.5px var(--font-mono, ui-monospace, monospace); letter-spacing: 0.04em; }
+.window, .pocket { stroke-width: 1.25; }
+.panel { stroke-width: 1; }
+
+/* ---------- torch and light ---------- */
+
+.torchBody { fill: #d8dde5; }
+.torchGrip { fill: #a3aebd; }
+.torchSwitch { fill: #5b6b86; }
+.torchHead { fill: #bcc5d2; }
+.torchLens { fill: var(--bl-light-core); }
+.flare {
+  fill: var(--bl-light-core);
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px var(--bl-light));
+}
+
+/* Rotation pivots on the lens; view-box units keep it fixed at any size. */
+.aim {
+  transform-box: view-box;
+  transform-origin: 152px 214px;
+  transform: rotate(-6deg);
+  animation:
+    blAimIn 1.2s var(--bl-ease) both,
+    blDrift 9s 1.2s ease-in-out infinite alternate;
+}
+
+.beam { opacity: 0.6; transition: opacity 0.6s ease; }
+.revealLayer { opacity: 0.65; transition: opacity 0.6s ease; }
+
+.scan {
+  opacity: 0;
+  transform-box: view-box;
+}
+
+/* scanning: only while a real request is pending */
+.root[data-state="scanning"] .aim {
+  animation: blSweep 4.8s ease-in-out infinite;
+}
+.root[data-state="scanning"] .beam,
+.root[data-state="scanning"] .revealLayer { opacity: 1; }
+.root[data-state="scanning"] .scan {
+  animation: blScanLoop 4.8s linear infinite;
+}
+
+/* result: the beam rests on the batch line */
+.root[data-state="result"] .aim,
+.root[data-state="inconclusive"] .aim {
+  transform: rotate(4.5deg);
+  animation: blSettle 0.8s var(--bl-ease) both;
+}
+.root[data-state="result"] .beam,
+.root[data-state="result"] .revealLayer { opacity: 1; }
+.root[data-state="result"] .scan {
+  animation: blScanOnce 1.1s 0.3s ease-in-out both;
+}
+
+/* inconclusive: the light holds but stays dim */
+.root[data-state="inconclusive"] .beam { opacity: 0.45; }
+.root[data-state="inconclusive"] .revealLayer {
+  opacity: 0.5;
+  animation: blFlicker 1.3s 0.2s ease-out both;
+}
+
+/* off screen: stop spending frames */
+.root[data-inview="false"] .aim,
+.root[data-inview="false"] .scan,
+.root[data-inview="false"] .revealLayer {
+  animation-play-state: paused;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes blAimIn {
+  from { opacity: 0; transform: translate(-28px, 14px) rotate(-16deg); }
+  to { opacity: 1; transform: rotate(-6deg); }
+}
+@keyframes blDrift {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(-1deg); }
+}
+@keyframes blSweep {
+  0% { transform: rotate(-6deg); }
+  25% { transform: rotate(-22deg); }
+  75% { transform: rotate(12deg); }
+  100% { transform: rotate(-6deg); }
+}
+@keyframes blSettle {
+  from { opacity: 0.2; transform: rotate(4.5deg); }
+  to { opacity: 1; transform: rotate(4.5deg); }
+}
+/* the sweep crosses the batch line at about 64% of each cycle */
+@keyframes blScanLoop {
+  0%, 56% { opacity: 0; transform: translateX(0); }
+  59% { opacity: 1; transform: translateX(0); }
+  72% { opacity: 1; transform: translateX(200px); }
+  75%, 100% { opacity: 0; transform: translateX(210px); }
+}
+@keyframes blScanOnce {
+  0% { opacity: 0; transform: translateX(0); }
+  15% { opacity: 1; }
+  85% { opacity: 1; transform: translateX(200px); }
+  100% { opacity: 0; transform: translateX(210px); }
+}
+@keyframes blFlicker {
+  0% { opacity: 0.9; }
+  20% { opacity: 0.3; }
+  35% { opacity: 0.75; }
+  55% { opacity: 0.35; }
+  100% { opacity: 0.5; }
+}
+@keyframes blFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes blRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- reduced motion: one still, complete frame per state ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .root *,
+  .root *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .aim { transform: rotate(-3deg); opacity: 1; }
+  .root[data-state="scanning"] .aim,
+  .root[data-state="result"] .aim,
+  .root[data-state="inconclusive"] .aim { transform: rotate(4.5deg); }
+  .scan { opacity: 0; }
+}

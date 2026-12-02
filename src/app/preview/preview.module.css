@@ -1,0 +1,95 @@
+.main {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding-left: var(--gutter);
+  padding-right: var(--gutter-r);
+  padding-block: 40px 0;
+  display: grid;
+  gap: 24px;
+}
+
+.head {
+  display: grid;
+  gap: 10px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 40px);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.banner {
+  margin: 0;
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1px dashed var(--ink-2);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.stack {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.switch button {
+  font: 500 13px var(--font-sans);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.switch button[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.switch .replay {
+  margin-left: auto;
+  border-style: dashed;
+}
+.switch button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ui {
+  display: grid;
+  gap: 12px;
+}
+
+.note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.gallery {
+  margin-top: 48px;
+  display: grid;
+  gap: 16px;
+}
+
+.h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+  align-items: start;
+}

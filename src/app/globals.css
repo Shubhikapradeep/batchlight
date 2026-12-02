@@ -1,0 +1,147 @@
+/* Batchlight: warm paper ground and navy ink around a fixed dark-room stage
+   lit in icy cyan. Tokens are the only source of colour. */
+
+:root {
+  --paper: #f6f4ef;
+  --surface: #fffefb;
+  --field: #fffefb;
+  --ink: #13213a;
+  --ink-2: #4b5872;
+  --ink-hover: #22365a;
+  --on-ink: #f6f4ef;
+  --line: #e3dfd6;
+  --line-strong: #cfc9bd;
+  --skel-hi: #f3f1ec;
+  --link: #1d4f86;
+  --focus: #1f7f9c;
+  --focus-ring: rgba(31, 127, 156, 0.25);
+  --error: #a3332a;
+  --error-ring: rgba(163, 51, 42, 0.2);
+  --shadow: rgba(19, 33, 58, 0.42);
+  --light: #7fe6f2;
+  --navy: #0d1830;
+
+  --tone-alert-fg: #9c2f22;
+  --tone-alert-bg: #f7e5e0;
+  --tone-possible-fg: #865709;
+  --tone-possible-bg: #f5ead4;
+  --tone-none-fg: #2c4166;
+  --tone-none-bg: #e5e9f1;
+  --tone-inconclusive-fg: #565b69;
+  --tone-inconclusive-bg: #ebeae6;
+  --tone-unavailable-fg: #4f4a6b;
+  --tone-unavailable-bg: #ebe9f2;
+
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --max: 1120px;
+  --gutter: max(20px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(20px, env(safe-area-inset-right, 0px));
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1420;
+    --surface: #151c2b;
+    --field: #121827;
+    --ink: #eceef3;
+    --ink-2: #a3adc2;
+    --ink-hover: #d4d9e3;
+    --on-ink: #0f1420;
+    --line: #29334a;
+    --line-strong: #3a4660;
+    --skel-hi: #333e57;
+    --link: #8cc8ef;
+    --focus: #7fe6f2;
+    --focus-ring: rgba(127, 230, 242, 0.25);
+    --error: #f2a596;
+    --error-ring: rgba(242, 165, 150, 0.25);
+    --shadow: rgba(0, 0, 0, 0.6);
+    --tone-alert-fg: #f2a596;
+    --tone-alert-bg: #3a1f1b;
+    --tone-possible-fg: #e8c27c;
+    --tone-possible-bg: #33290f;
+    --tone-none-fg: #b8c7e3;
+    --tone-none-bg: #1e2739;
+    --tone-inconclusive-fg: #c4c6cd;
+    --tone-inconclusive-bg: #25272e;
+    --tone-unavailable-fg: #cbc5e6;
+    --tone-unavailable-bg: #26233a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1420;
+  --surface: #151c2b;
+  --field: #121827;
+  --ink: #eceef3;
+  --ink-2: #a3adc2;
+  --ink-hover: #d4d9e3;
+  --on-ink: #0f1420;
+  --line: #29334a;
+  --line-strong: #3a4660;
+  --skel-hi: #333e57;
+  --link: #8cc8ef;
+  --focus: #7fe6f2;
+  --focus-ring: rgba(127, 230, 242, 0.25);
+  --error: #f2a596;
+  --error-ring: rgba(242, 165, 150, 0.25);
+  --shadow: rgba(0, 0, 0, 0.6);
+  --tone-alert-fg: #f2a596;
+  --tone-alert-bg: #3a1f1b;
+  --tone-possible-fg: #e8c27c;
+  --tone-possible-bg: #33290f;
+  --tone-none-fg: #b8c7e3;
+  --tone-none-bg: #1e2739;
+  --tone-inconclusive-fg: #c4c6cd;
+  --tone-inconclusive-bg: #25272e;
+  --tone-unavailable-fg: #cbc5e6;
+  --tone-unavailable-bg: #26233a;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 24px;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
