@@ -231,7 +231,13 @@ export function toResultView(
     case "possible_alert_match": {
       const m = primaryMatch(r, "possible");
       if (m) facts = matchFacts(m);
-      guidance = ["A similar batch appears in an official alert, but it is not confirmed.", PHARMACIST];
+      const level = m?.comparison.batch.level;
+      guidance = [
+        level === "candidate"
+          ? "A similar batch appears in an official alert, but it is not confirmed."
+          : "This batch number appears in an official alert, but the match is not confirmed.",
+        PHARMACIST,
+      ];
       break;
     }
     case "no_match_found_in_available_records":

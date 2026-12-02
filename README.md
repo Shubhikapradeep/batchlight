@@ -4,7 +4,9 @@
 
 Research prototype for checking a medicine batch against indexed official Indian drug-quality alerts (CDSCO NSQ and spurious-drug alerts). Batchlight reports what official alert records say about a batch. It never calls a medicine safe, genuine or authentic, and it is not affiliated with CDSCO or any government body.
 
-**Status:** frontend only. No alert index or verification API exists yet, so lookups are not connected and the site gives no results. Ingestion waits on Phase 0 (source terms and feasibility).
+**This is a student project.** It is not affiliated with CDSCO or any government body, and it is not medical advice.
+
+**Status:** the lookup works on your own computer with alert PDFs you download yourself. No CDSCO files or extracted records are in this repository, and there is no public deployment.
 
 ## The problem
 
@@ -18,11 +20,17 @@ India's drug regulator publishes alerts for batches found not of standard qualit
 
 Every record in the preview is synthetic.
 
-## Next steps
+## Run the full lookup locally
 
-1. Review the source terms and check a sample of monthly alert PDFs (Phase 0).
-2. Add a small API that reports real source status.
-3. Index reviewed alert records, then connect lookups.
+1. Download a monthly CDSCO NSQ alert PDF into `backend/data/`.
+2. List it in `backend/data/manifest.json` with `file`, `title`, `period` (YYYY-MM), `published_on`, `retrieved_at` and `url`.
+3. Set up once: `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+4. Start both servers from the project root: `./run-local.sh`
+5. Check a row against the PDF before it can ever count as confirmed: `cd backend && .venv/bin/python -m batchlight_api.review BATCH`
+
+Backend tests: `cd backend && .venv/bin/python -m pytest`
+
+Limits: state-laboratory and spurious-drug lists are not read yet, and if the newest loaded alert is old, a batch with no match is reported as records unavailable.
 
 ## Run locally
 

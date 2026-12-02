@@ -40,7 +40,7 @@ export function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <p>
-          <strong>Batchlight</strong> is a research prototype. It is not affiliated with CDSCO or any government body,
+          <strong>Batchlight</strong> is a student project and research prototype. It is not affiliated with CDSCO or any government body,
           and it is not medical advice.
         </p>
         <p className={styles.quiet}>
